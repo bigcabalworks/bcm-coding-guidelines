@@ -6,6 +6,8 @@
 
 #### **Local Development Setup**
 
+- Supported OS (macOS 13+, Ubuntu 22.04+, Windows 10+)
+- Core toolchain (Node.js LTS with nvm use for multiple versions, PHP 8.1+, Docker Desktop)
 - **Contact the Team Lead**:
   - For setting up the local environment, reach out to the team lead. This ensures a consistent environment setup and avoids unnecessary misconfigurations.
 
@@ -29,16 +31,19 @@
    - Submit a PR to the `staging` branch after thorough local and dev testing.
    - Ensure all checkboxes in the PR template are checked and confirmed. Yes, all of them. If it says "Read the guide," actually read it.
    - Test on the staging server. Only approved changes are merged into the `main` branch for production.
+   - Staging to production deployments requires QA greenlight, product owner approval and engineering team lead approval.
 
-**Remember**: Never deploy untested or unstable code to staging or production. A bug in production is like a bad haircut—it’s hard to hide and everyone notices.
+   **Remember**: Never deploy untested or unstable code to staging or production. A bug in production is like a bad haircut—it’s hard to hide and everyone notices.
 
 ---
 
 ### **3. Coding Standards and Best Practices**
 
 #### **Mobile-First Development**
+
 - Always design and code with mobile-first principles. Because your users don’t carry desktops in their pockets.
 - Start with the smallest screen size and scale up using media queries:
+
   ```scss
   .example {
     font-size: 16px;
@@ -50,18 +55,22 @@
   ```
 
 #### **Avoid Using jQuery**
+
 - Use modern JavaScript and native browser APIs instead of relying on jQuery. (It’s 2025—jQuery is like carrying a flip phone in the age of smartphones.)
+
   ```javascript
   // Avoid:
-  $('#element').addClass('active');
+  $("#element").addClass("active");
 
   // Prefer:
-  document.querySelector('#element').classList.add('active');
+  document.querySelector("#element").classList.add("active");
   ```
 
 #### **JavaScript Guidelines**
+
 - Follow the [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript) for consistent and maintainable code.
 - Use descriptive names for variables and functions. Your future self will thank you.
+
   ```javascript
   // Avoid:
   let x = 10;
@@ -69,17 +78,21 @@
   // Prefer:
   let userCount = 10;
   ```
+
 - Modularize code using ES Modules:
+
   ```javascript
-  import calculateTotal from './utils/calculateTotal.js';
+  import calculateTotal from "./utils/calculateTotal.js";
 
   const total = calculateTotal(cartItems);
   console.log(`Cart total: ${total}`);
   ```
 
 #### **PHP Guidelines for WordPress**
+
 - Adhere to the [WordPress PHP Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/) for consistent formatting and practices.
 - Use WordPress core functions. The core team made them for a reason.
+
   ```php
   // Avoid:
   echo htmlspecialchars($user_input);
@@ -87,6 +100,7 @@
   // Prefer:
   echo esc_html($user_input);
   ```
+
 - Always escape output:
   ```php
   function bcm_display_title($title) {
@@ -96,6 +110,7 @@
 - Use [WordPress VIP Coding Standards](https://github.com/Automattic/VIP-Coding-Standards) to ensure enterprise-grade security and performance.
 
 #### **Multisite Considerations**
+
 - Always test your code on a multisite setup when applicable.
 - Use functions like `is_multisite()` and `get_sites()` to handle network-wide functionality:
   ```php
@@ -116,6 +131,7 @@
 ### **4. Git Workflow and Version Control**
 
 #### **Branching Strategy**
+
 - Follow [Git Flow](https://nvie.com/posts/a-successful-git-branching-model/) with the following branch types:
   - `main`: Stable production-ready code.
   - `develop`: Latest development changes.
@@ -125,6 +141,7 @@
 **Why dev initials?** So we can lovingly blame the right person when something breaks.
 
 #### **Commit Messages**
+
 - Format: `type(scope): description` (e.g., `feat(header): add mobile navigation`).
 - Use the following types:
   - `feat`: New feature.
@@ -135,6 +152,7 @@
   - `test`: Testing-related updates.
 
 #### **Pull Requests (PRs)**
+
 - Ensure all PR template checkboxes are confirmed before submission.
 - Include clear titles, linked issue numbers, and detailed descriptions.
 - All PRs must be reviewed and approved before merging.
@@ -146,16 +164,19 @@
 ### **5. Testing and Quality Assurance**
 
 #### **JavaScript Testing**
-- Write unit tests with Jest:
-  ```javascript
-  import addNumbers from './addNumbers';
 
-  test('adds two numbers', () => {
+- Write unit tests with Jest:
+
+  ```javascript
+  import addNumbers from "./addNumbers";
+
+  test("adds two numbers", () => {
     expect(addNumbers(2, 3)).toBe(5);
   });
   ```
 
 #### **PHP Testing**
+
 - Write PHPUnit tests for WordPress:
   ```php
   class BCM_Custom_Test extends WP_UnitTestCase {
@@ -166,6 +187,7 @@
   ```
 
 #### **Performance Optimization**
+
 - Refer to [10up Engineering Best Practices](https://10up.github.io/Engineering-Best-Practices/) for performance tips.
 - **Minimize DOM Manipulations**: Batch DOM updates to reduce layout thrashing.
 - **Asynchronous Loading**: Use `async` or `defer` for scripts to avoid blocking rendering.
@@ -213,6 +235,7 @@
 ### **8. Styling Guidelines**
 
 #### **CSS/SCSS Best Practices**
+
 - Use the BEM (Block Element Modifier) methodology for class naming.
   ```scss
   .button {
@@ -223,6 +246,7 @@
   ```
 - Structure styles modularly (base, components, utilities).
 - Use variables and mixins for consistency.
+
   ```scss
   $primary-color: #0073aa;
 
@@ -232,7 +256,9 @@
   ```
 
 #### **Responsive Design**
+
 - Use mobile-first breakpoints:
+
   ```scss
   .container {
     padding: 16px;
@@ -256,4 +282,3 @@
 ---
 
 This guide is your loyal sidekick. It’s here to make your work easier, your code cleaner, and our team happier. So test everything, avoid jQuery like it’s an ex, and don’t forget—checkboxes in PR templates are sacred. Always keep this guide in mind. Happy coding!
-

@@ -2,6 +2,21 @@
 
 ---
 
+**Table of Contents**
+
+1. [Setup and Environment](#1-setup-and-environment)
+2. [Deployment Process](#2-deployment-process)
+3. [Coding Standards and Best Practices](#3-coding-standards-and-best-practices)
+4. [Git Workflow and Version Control](#4-git-workflow-and-version-control)
+5. [Testing and Quality Assurance](#5-testing-and-quality-assurance)
+6. [Accessibility](#6-accessibility)
+7. [Internationalization (i18n)](#7-internationalization-i18n)
+8. [Styling Guidelines](#8-styling-guidelines)
+9. [Security Best Practices](#9-security-best-practices)
+10. [Error Handling and Logging](#10-error-handling-and-logging)
+
+---
+
 ### **1. Setup and Environment**
 
 #### **Local Development Setup**
@@ -271,11 +286,206 @@
 
 ---
 
+### **9. Security Best Practices**
+
+Security is everyone's responsibility. A WordPress site is a frequent target—code accordingly.
+
+#### **Sanitize Input, Escape Output**
+
+These are two separate operations. Never confuse them.
+
+- **Sanitize** when data comes *in* (saving to the database, processing user input):
+  ```php
+  $user_name = sanitize_text_field( $_POST['user_name'] );
+  $email     = sanitize_email( $_POST['email'] );
+  ```
+
+- **Escape** when data goes *out* (rendering to the browser):
+  ```php
+  echo esc_html( $user_name );
+  echo esc_url( get_permalink() );
+  echo esc_attr( $some_attribute );
+  echo wp_kses_post( $rich_text_content ); // for HTML content
+  ```
+
+#### **Prevent SQL Injection**
+
+Never concatenate user input into SQL queries. Always use `$wpdb->prepare()`:
+
+```php
+// Avoid:
+$results = $wpdb->get_results( "SELECT * FROM {$wpdb->posts} WHERE ID = " . $_GET['id'] );
+
+// Prefer:
+$results = $wpdb->get_results(
+    $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", intval( $_GET['id'] ) )
+);
+```
+
+#### **Nonces for CSRF Protection**
+
+Use WordPress nonces to verify that form submissions and AJAX requests originate from your own site:
+
+```php
+// Generate a nonce in your form:
+wp_nonce_field( 'bcm_save_settings', 'bcm_nonce' );
+
+// Verify it on submission:
+if ( ! isset( $_POST['bcm_nonce'] ) || ! wp_verify_nonce( $_POST['bcm_nonce'], 'bcm_save_settings' ) ) {
+    wp_die( 'Security check failed.' );
+}
+```
+
+For AJAX requests, pass the nonce via `wp_localize_script()` and verify with `check_ajax_referer()`.
+
+#### **Capability and Permission Checks**
+
+Always verify the current user has permission before performing privileged operations:
+
+```php
+if ( ! current_user_can( 'manage_options' ) ) {
+    wp_die( esc_html__( 'You do not have permission to do this.', 'bcm-textdomain' ) );
+}
+```
+
+Use the most specific capability for the action (`edit_post`, `publish_posts`, etc.) rather than defaulting to `manage_options` for everything.
+
+#### **JavaScript / Frontend Security**
+
+- Never insert raw user-controlled strings into the DOM with `innerHTML`. Use `textContent` or proper escaping:
+  ```javascript
+  // Avoid:
+  element.innerHTML = userInput;
+
+  // Prefer:
+  element.textContent = userInput;
+  ```
+- When rendering server data in JavaScript, use `wp_json_encode()` on the PHP side and `wp_localize_script()` rather than echoing values into `<script>` blocks manually.
+- Enforce a Content Security Policy (CSP) header at the server level to limit script execution to trusted origins.
+
+**Remember**: The best security bug is the one you never write. Review the [WordPress Security Codex](https://developer.wordpress.org/apis/security/) for the full reference.
+
+---
+
+### **10. Error Handling and Logging**
+
+Unhandled errors and silent failures make debugging a nightmare. Handle errors explicitly, log meaningfully, and never swallow exceptions.
+
+#### **PHP Error Handling**
+
+Use `try/catch` for operations that can throw—database calls, external API requests, file I/O:
+
+```php
+try {
+    $response = wp_remote_get( $api_url );
+
+    if ( is_wp_error( $response ) ) {
+        throw new RuntimeException( $response->get_error_message() );
+    }
+
+    $body = wp_remote_retrieve_body( $response );
+} catch ( RuntimeException $e ) {
+    error_log( 'BCM API fetch failed: ' . $e->getMessage() );
+    // show a user-friendly message, not the raw exception
+    return new WP_Error( 'api_error', __( 'Could not load data. Please try again.', 'bcm-textdomain' ) );
+}
+```
+
+Always return a `WP_Error` object (not `false` or `null`) so callers can distinguish errors from valid empty results:
+
+```php
+// Avoid:
+function bcm_get_user_data( $user_id ) {
+    if ( ! $user_id ) return false;
+    ...
+}
+
+// Prefer:
+function bcm_get_user_data( $user_id ) {
+    if ( ! $user_id ) {
+        return new WP_Error( 'missing_id', __( 'A user ID is required.', 'bcm-textdomain' ) );
+    }
+    ...
+}
+```
+
+Check return values at the call site:
+
+```php
+$data = bcm_get_user_data( $user_id );
+if ( is_wp_error( $data ) ) {
+    // handle the error
+}
+```
+
+#### **JavaScript Error Handling**
+
+Wrap async operations in `try/catch` and always handle the rejection path:
+
+```javascript
+// Avoid:
+const data = await fetch('/wp-json/bcm/v1/items').then(r => r.json());
+
+// Prefer:
+try {
+  const response = await fetch('/wp-json/bcm/v1/items');
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+  const data = await response.json();
+} catch (error) {
+  console.error('BCM items fetch error:', error);
+  showUserFriendlyError();
+}
+```
+
+Attach a global handler to catch unhandled promise rejections during development:
+
+```javascript
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('Unhandled promise rejection:', event.reason);
+});
+```
+
+#### **Logging Standards**
+
+- Use `error_log()` for PHP errors—these go to the server log, not the browser.
+- Always prefix log messages with a team namespace so they're easy to grep: `BCM: ...`
+- Log the *context* (what operation failed, relevant IDs), not just the exception message.
+- **Never log sensitive data**: passwords, tokens, PII, or full request payloads.
+
+```php
+// Too vague:
+error_log( 'Something went wrong.' );
+
+// Useful:
+error_log( sprintf( 'BCM: Failed to sync user #%d to CRM. Reason: %s', $user_id, $e->getMessage() ) );
+```
+
+- In JavaScript, use `console.error()` for errors and `console.warn()` for degraded-but-recoverable states. Strip or gate `console.log` calls behind a debug flag before shipping to production.
+
+#### **User-Facing Error Messages**
+
+Never expose raw exception messages or stack traces to the browser. Show a generic, actionable message to the user and log the details server-side:
+
+```php
+// What the user sees:
+return new WP_Error( 'sync_failed', __( 'Your data could not be saved. Please try again or contact support.', 'bcm-textdomain' ) );
+
+// What goes in the log:
+error_log( 'BCM: CRM sync exception for user #' . $user_id . ': ' . $e->getMessage() );
+```
+
+**Remember**: Silent failures are worse than noisy ones. If something breaks, make sure it breaks loudly in the logs and gracefully for the user.
+
+---
+
 ### **References**
 
 - [10up Engineering Best Practices](https://10up.github.io/Engineering-Best-Practices/)
 - [WordPress PHP Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/)
 - [WordPress VIP Coding Standards](https://github.com/Automattic/VIP-Coding-Standards)
+- [WordPress Security Codex](https://developer.wordpress.org/apis/security/)
 - [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript)
 - [Lighthouse](https://developers.google.com/web/tools/lighthouse)
 

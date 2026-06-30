@@ -128,7 +128,145 @@
 
 ---
 
-### **4. Git Workflow and Version Control**
+### **4. AI-Assisted Development**
+
+AI tools can help engineers move faster, but they do not replace engineering judgment, ownership, or review. Treat AI-assisted work as code you authored yourself.
+
+#### **Appropriate Uses**
+
+- Explore unfamiliar code and summarize existing behavior.
+- Draft implementation plans before making code changes.
+- Generate boilerplate, tests, documentation, and migration notes.
+- Review code for bugs, edge cases, accessibility issues, and security risks.
+- Explain errors, logs, stack traces, or unfamiliar APIs.
+- Compare implementation options and tradeoffs.
+
+#### **Required Safeguards**
+
+- Review and understand all AI-generated code before committing it.
+- Run the relevant tests, builds, linters, and syntax checks before opening a PR.
+- Verify that suggested APIs, dependencies, commands, and examples actually exist.
+- Keep changes scoped. Do not accept broad rewrites unless the task explicitly calls for one.
+- Check generated code for security, performance, accessibility, compatibility, and maintainability issues.
+- Do not use AI output as a substitute for peer review.
+
+#### **Data and Privacy**
+
+- Do not paste secrets, credentials, API keys, tokens, private certificates, or production environment values into AI tools.
+- Do not share customer data, private user data, unpublished business-sensitive material, or production database dumps with AI tools.
+- Redact sensitive logs before asking an AI tool to analyze them.
+- Prefer local or repository-scoped AI tooling for codebase-specific work when available.
+- If you are unsure whether information is safe to share with an AI tool, ask the engineering team lead first.
+
+#### **Code Ownership and PRs**
+
+- The engineer submitting the PR is responsible for the correctness and quality of AI-assisted code.
+- Be ready to explain the implementation, tradeoffs, and failure modes during review.
+- Mention AI assistance in the PR notes when it materially shaped the implementation or review.
+- Reviewers should apply the same or higher scrutiny to AI-assisted code.
+- Remove unexplained generated code, unused dependencies, fake APIs, and placeholder examples before merging.
+
+#### **AI-Assisted Work Checklist**
+
+- Sensitive data has been removed or redacted.
+- The generated output has been reviewed manually.
+- The implementation matches the codebase's existing patterns.
+- Relevant tests, builds, linters, or syntax checks have been run.
+- Documentation has been updated where needed.
+- The PR author can explain the change without relying on the AI transcript.
+
+---
+
+### **5. WordPress/Gutenberg Blocks**
+
+This section applies to BCM WordPress projects that use custom Gutenberg blocks, especially repositories with a core block and addon block architecture.
+
+#### **Block Placement**
+
+- Put globally available blocks in `includes/blocks`.
+- Put addon-specific blocks in `includes/addons/{addon}/blocks`.
+- Put scrollytelling blocks in the `animations` addon unless there is a clear reason for the block to be globally available.
+- Keep child-only blocks close to their parent block. For example, a carousel slide block should live alongside the carousel block and declare its parent in `block.json`.
+
+#### **Block Metadata**
+
+- Every block must have a `block.json` file.
+- Use `block.json` for the block name, title, description, category, icon, keywords, supports, scripts, styles, parent blocks, allowed blocks, and example previews.
+- Use stable block names. Do not rename an existing block slug, saved markup structure, or CSS selector contract unless there is a migration or deprecation plan.
+- Use the correct category:
+  - `bcm-blocks` for standard BCM blocks.
+  - `bcm-scrollytelling` for scrollytelling blocks.
+
+#### **Dynamic Rendering**
+
+- Use `render.php` for dynamic blocks that need server-side output.
+- Sanitize attributes before using them.
+- Escape every output value with the appropriate WordPress escaping function, such as `esc_html()`, `esc_attr()`, or `esc_url()`.
+- Use `get_block_wrapper_attributes()` for wrapper attributes where possible.
+- If required public data is missing, return an empty string on the frontend instead of rendering broken markup.
+- Editor-only fallback notices should only be shown to users with the appropriate editing capability.
+
+#### **Editor and Frontend JavaScript**
+
+- Keep editor behavior in `src/js/index.js` and supporting editor files such as `src/js/edit.js`.
+- Keep frontend behavior in `src/js/frontend.js`.
+- Use `@wordpress/*` packages for editor code and `@wordpress/i18n` for editor-facing strings.
+- Frontend scripts should initialize after DOM readiness and should guard against duplicate initialization when needed.
+- Prefer native browser APIs for frontend JavaScript.
+
+#### **Parent and Child Blocks**
+
+- Use `parent` in child block metadata when the block should only be inserted inside a specific parent.
+- Use `allowedBlocks` on parent blocks to limit valid children.
+- Use `InnerBlocks` in the editor and `InnerBlocks.Content` in `save.js` when saved child content must be available to a dynamic parent render callback.
+- Do not expose child-only blocks as standalone user workflows unless the editor experience is intentionally designed for that.
+
+#### **Block Preview Images**
+
+- Add inserter previews for user-facing blocks when a preview asset exists.
+- Store preview assets in `src/images/preview.png` or `src/images/preview.gif`.
+- Add an `example` entry in `block.json` with `_isPreview: true`.
+- Add `_isPreview` as a boolean attribute with a default of `false`.
+- In the editor entrypoint, render the imported preview asset when `_isPreview` is true.
+- Do not require previews for child-only blocks or blocks without a preview asset.
+
+#### **Build Output**
+
+- Core blocks compile to `build/blocks`.
+- Addon blocks compile to `includes/addons/{addon}/build`.
+- Run the repository build after changing block source files:
+  ```bash
+  npm run build
+  ```
+- Run PHP syntax checks after changing PHP render files:
+  ```bash
+  php -l path/to/render.php
+  ```
+- If a known build warning exists, document it in the PR notes and confirm that the command still exits successfully.
+
+#### **Documentation Requirements**
+
+- Update block documentation when adding, moving, or changing a user-facing block.
+- Update the central block catalog when the block list changes.
+- Add or update addon documentation for addon-owned blocks.
+- Document addon requirements, build paths, frontend behavior, editor usage, and known limitations.
+- If a block name remains as a legacy implementation detail, explain the user-facing name and compatibility reason in the docs.
+
+#### **Block PR Checklist**
+
+- The block appears in the correct inserter category.
+- The block renders in the editor.
+- The block renders on the frontend when its parent addon is enabled.
+- Dynamic render files pass `php -l`.
+- `npm run build` completes successfully.
+- Inserter preview images work when preview assets exist.
+- Parent and child block insertion flows work as expected.
+- Existing saved content remains compatible.
+- Related documentation has been updated.
+
+---
+
+### **6. Git Workflow and Version Control**
 
 #### **Branching Strategy**
 
@@ -161,7 +299,7 @@
 
 ---
 
-### **5. Testing and Quality Assurance**
+### **7. Testing and Quality Assurance**
 
 #### **JavaScript Testing**
 
@@ -198,7 +336,7 @@
 
 ---
 
-### **6. Accessibility**
+### **8. Accessibility**
 
 - **ARIA Roles**:
   - Use ARIA attributes to enhance usability for assistive technologies.
@@ -216,7 +354,7 @@
 
 ---
 
-### **7. Internationalization (i18n)**
+### **9. Internationalization (i18n)**
 
 - Always use translation functions for strings:
   ```php
@@ -232,7 +370,7 @@
 
 ---
 
-### **8. Styling Guidelines**
+### **10. Styling Guidelines**
 
 #### **CSS/SCSS Best Practices**
 
